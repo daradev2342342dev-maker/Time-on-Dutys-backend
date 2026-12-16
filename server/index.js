@@ -15,13 +15,31 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5050;
 
+const defaultAllowedOrigins = [
+  'https://time-on-dutys.vercel.app',
+  'https://timeondutys.vercel.app',
+  'http://localhost:5173',
+];
+const envOrigins = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',').map((o) => o.trim()).filter(Boolean)
+  : [];
+const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envOrigins]));
+
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : '*',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
+app.options('*', cors());
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/', (req, res) => {
